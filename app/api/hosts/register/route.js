@@ -1,40 +1,23 @@
-import { NextResponse } from "next/server";
-import { createHost, findHost, updateHost } from "@/lib/hostStore";
+import { createHost, findHost } from "@/lib/hostStore";
+import { passwordIsCorrect } from "@/lib/supabaseAdmin";
+import { fail, signedInResponse } from "@/lib/session";
 
 export async function POST(request) {
   try {
     const { fullName, phone, email, password } = await request.json();
-
-    if (!fullName || !email || !phone) {
-      return NextResponse.json(
-        { success: false, error: "Name, phone and email are required." },
-        { status: 400 }
-      );
-    }
-
-    if (!/^\S+@\S+\.\S+$/.test(email)) {
-      return NextResponse.json(
-        { success: false, error: "Please enter a valid email address." },
-        { status: 400 }
-      );
-    }
+    if (!fullName || !email || !phone) return fail("Name, phone and email are required.");
+    if (!/^\S+@\S+\.\S+$/.test(email)) return fail("Please enter a valid email address.");
+    if (!password || password.length < 8) return fail("Use a password of at least 8 characters.");
 
     const existing = await findHost({ email });
-    if (existing) {
-      const updated = await updateHost(existing.id, {
-        fullName: fullName.trim() || existing.fullName,
-        phone: phone.trim() || existing.phone,
-      });
-      return NextResponse.json({ success: true, existing: true, host: updated });
-    }
+    const host = existing || (await createHost({ fullName, phone, email, password })).host;
 
-    const { host } = await createHost({ fullName, phone, email, password });
-    return NextResponse.json({ success: true, existing: false, host });
+    if (!(await passwordIsCorrect(host.email, password))) {
+      return fail("This email is already registered. Check your password.", 401);
+    }
+    return signedInResponse(host, { existing: Boolean(existing) });
   } catch (error) {
     console.error("HOST REGISTER ERROR:", error);
-    return NextResponse.json(
-      { success: false, error: "Could not save your details." },
-      { status: 500 }
-    );
+    return fail("Could not save your details.", 500);
   }
 }

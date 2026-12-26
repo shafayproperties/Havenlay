@@ -1,48 +1,21 @@
-import { NextResponse } from "next/server";
 import { findHost } from "@/lib/hostStore";
-import { supabaseAdmin } from "@/lib/supabaseAdmin";
+import { passwordIsCorrect } from "@/lib/supabaseAdmin";
+import { fail, signedInResponse } from "@/lib/session";
 
 export async function POST(request) {
   try {
     const { identifier, password } = await request.json();
-    if (!identifier) {
-      return NextResponse.json(
-        { success: false, error: "Enter your vendor ID or email." },
-        { status: 400 }
-      );
+    if (!identifier || !password) return fail("Enter your vendor ID or email, and your password.");
+
+    const host = await findHost(
+      identifier.includes("@") ? { email: identifier } : { vendorCode: identifier }
+    );
+    if (!host || !(await passwordIsCorrect(host.email, password))) {
+      return fail("Those details do not match an account.", 401);
     }
-
-    const isEmail = identifier.includes("@");
-    const host = isEmail
-      ? await findHost({ email: identifier })
-      : await findHost({ vendorCode: identifier });
-
-    if (!host) {
-      return NextResponse.json(
-        { success: false, error: "No account found with those details." },
-        { status: 404 }
-      );
-    }
-
-    if (password) {
-      const { error } = await supabaseAdmin.auth.signInWithPassword({
-        email: host.email,
-        password,
-      });
-      if (error) {
-        return NextResponse.json(
-          { success: false, error: "Incorrect password." },
-          { status: 401 }
-        );
-      }
-    }
-
-    return NextResponse.json({ success: true, host });
+    return signedInResponse(host);
   } catch (error) {
     console.error("HOST LOGIN ERROR:", error);
-    return NextResponse.json(
-      { success: false, error: "Could not log in right now." },
-      { status: 500 }
-    );
+    return fail("Could not log in right now.", 500);
   }
 }

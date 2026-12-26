@@ -1,105 +1,122 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import Script from "next/script";
 
-export default function IdentityVerification({
-  hostId,
-  fullName,
-  email,
-  onComplete,
-}) {
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
-  const [link, setLink] = useState("");
-  const [verificationId, setVerificationId] = useState("");
+const BTN =
+  "inline-flex h-12 items-center justify-center self-start rounded-xl bg-[#C6A15B] px-7 text-sm font-bold text-[#0B1F3A] transition hover:bg-[#d4b06a] disabled:cursor-not-allowed disabled:opacity-40";
 
-  async function startVerification() {
-    setError("");
-    setLoading(true);
+export default function IdentityVerification({ bvn, disabled, onComplete }) {
+  const [ready, setReady] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [session, setSession] = useState(null);
+  const [message, setMessage] = useState("");
+  const boxRef = useRef(null);
+
+  useEffect(() => {
+    const box = boxRef.current;
+    return () => box?.replaceChildren();
+  }, []);
+
+  function closeWidget() {
+    boxRef.current?.replaceChildren();
+    setOpen(false);
+  }
+
+  async function checkResult(current) {
+    setBusy(true);
+    setMessage("Checking your result…");
     try {
-      const res = await fetch("/api/ninjaVerify", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ hostId, fullName, email }),
+      const query = new URLSearchParams({
+        referenceId: current.referenceId,
+        token: current.token,
       });
+      const res = await fetch(`/api/dojah?${query}`);
       const data = await res.json();
-      if (!data.success) {
-        setError(data.error || "Could not start verification.");
+      if (!res.ok) throw new Error(data.error);
+      if (data.status === "pending") {
+        setMessage("Your result is not ready yet. Check again in a moment.");
       } else {
-        setLink(data.url);
-        setVerificationId(data.verificationId);
-        window.open(data.url, "_blank", "noopener,noreferrer");
+        setSession(null);
+        setMessage("");
+        onComplete({
+          status: data.status,
+          error: data.status === "failed" ? "Verification failed. Please try again." : "",
+        });
       }
-    } catch {
-      setError("Could not reach the verification service.");
+    } catch (err) {
+      setMessage(err.message || "Could not check your result.");
     } finally {
-      setLoading(false);
+      setBusy(false);
     }
   }
 
-  async function checkResult() {
-    if (!verificationId) return;
-    setLoading(true);
-    setError("");
+  async function start() {
+    setBusy(true);
+    setMessage("");
     try {
-      const res = await fetch(`/api/ninjaVerify?id=${encodeURIComponent(verificationId)}&hostId=${encodeURIComponent(hostId)}`);
+      const res = await fetch("/api/dojah", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ bvn }),
+      });
       const data = await res.json();
-      if (data.success) {
-        onComplete?.({ success: true });
-      } else if (
-        data.outcome === "face_mismatch" ||
-        data.outcome === "liveness_failed" ||
-        data.outcome === "mismatch" ||
-        data.outcome === "not_found" ||
-        data.outcome === "suspended"
-      ) {
-        onComplete?.({ success: false, error: `Verification outcome: ${data.outcome}` });
-      } else {
-        setError("The verification is not complete yet. Finish on the Ninja page and check again.");
-      }
-    } catch {
-      setError("Could not check verification result.");
+      if (!res.ok) throw new Error(data.error);
+      setSession(data);
+      setOpen(true);
+
+      const connect = new window.Connect({
+        config: { ucode: data.ucode },
+        embed: true,
+        container: "#dojah-widget",
+        onSuccess: () => {
+          closeWidget();
+          checkResult(data);
+        },
+        onError: () => {
+          closeWidget();
+          setMessage("The camera check hit a problem. Please try again.");
+        },
+        onClose: closeWidget,
+      });
+      connect.setup();
+      connect.open();
+    } catch (err) {
+      closeWidget();
+      setMessage(err.message || "Could not start verification.");
     } finally {
-      setLoading(false);
+      setBusy(false);
     }
   }
 
   return (
     <div className="flex flex-col gap-4">
-      {!link ? (
+      <Script src="https://widget.dojah.io/widget.js" onReady={() => setReady(true)} />
+
+      {!open && (
+        <button type="button" onClick={start} disabled={disabled || !ready || busy} className={BTN}>
+          {busy ? "Please wait…" : "Start verification"}
+        </button>
+      )}
+
+      {!open && session && (
         <button
           type="button"
-          onClick={startVerification}
-          disabled={loading}
-          className="inline-flex h-12 items-center justify-center rounded-xl bg-[#C6A15B] px-7 text-sm font-bold text-[#0B1F3A] hover:bg-[#d4b06a] disabled:opacity-40"
+          onClick={() => checkResult(session)}
+          disabled={busy}
+          className="self-start text-sm font-semibold text-[#E3C27A] underline disabled:opacity-40"
         >
-          {loading ? "Opening secure verification…" : "Start secure face verification"}
+          Check result
         </button>
-      ) : (
-        <div className="flex flex-col gap-3 rounded-2xl border border-white/15 bg-white/5 p-5">
-          <p className="text-sm text-white/80">
-            Complete the face and liveness check on the Ninja page, then click Check result.
-          </p>
-          <div className="flex flex-wrap gap-3">
-            <a
-              href={link}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex h-10 items-center justify-center rounded-lg border border-white/30 px-4 text-xs font-semibold text-white hover:border-[#C6A15B]"
-            >
-              Reopen Ninja page
-            </a>
-            <button
-              type="button"
-              onClick={checkResult}
-              disabled={loading}
-              className="inline-flex h-10 items-center justify-center rounded-lg bg-[#C6A15B] px-5 text-xs font-bold text-[#0B1F3A] hover:bg-[#d4b06a] disabled:opacity-40"
-            >
-              {loading ? "Checking…" : "Check result"}
-            </button>
-          </div>
-        </div>
       )}
-      {error && <p className="text-sm text-red-400">{error}</p>}
+
+      <div
+        id="dojah-widget"
+        ref={boxRef}
+        className={open ? "h-[680px] w-full overflow-hidden rounded-2xl bg-white [&_iframe]:h-full [&_iframe]:w-full" : "hidden"}
+      />
+
+      {message && <p className="m-0 text-sm text-white/80">{message}</p>}
     </div>
   );
 }

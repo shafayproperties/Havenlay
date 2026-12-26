@@ -1,31 +1,29 @@
-import { NextResponse } from "next/server";
 import { findHost, updateHost } from "@/lib/hostStore";
+import { fail, getHostId, hostResponse } from "@/lib/session";
+
+// Identity and email status are set only by their own server routes
+const ALLOWED = ["step", "addressLine", "addressArea", "addressCity", "addressStatus", "property", "submitted"];
 
 export async function POST(request) {
   try {
-    const { id, updates } = await request.json();
-    if (!id || !updates) {
-      return NextResponse.json(
-        { success: false, error: "Host ID and updates are required." },
-        { status: 400 }
-      );
-    }
+    const hostId = getHostId(request);
+    if (!hostId) return fail("Please log in again.", 401);
 
-    const existing = await findHost({ id });
-    if (!existing) {
-      return NextResponse.json(
-        { success: false, error: "Host account not found." },
-        { status: 404 }
-      );
-    }
+    const { updates = {} } = await request.json();
+    const safe = Object.fromEntries(
+      Object.entries(updates).filter(([key]) => ALLOWED.includes(key))
+    );
+    if (safe.addressStatus !== "pending") delete safe.addressStatus;
 
-    const updated = await updateHost(id, updates);
-    return NextResponse.json({ success: true, host: updated });
+    const host = await findHost({ id: hostId });
+    if (!host) return fail("Host account not found.", 404);
+
+    if (safe.submitted && !["verified", "needs_review"].includes(host.identityStatus)) {
+      return fail("Verify your identity before submitting.", 403);
+    }
+    return hostResponse(await updateHost(hostId, safe));
   } catch (error) {
     console.error("HOST PROFILE ERROR:", error);
-    return NextResponse.json(
-      { success: false, error: "Could not save your progress." },
-      { status: 500 }
-    );
+    return fail("Could not save your progress.", 500);
   }
 }

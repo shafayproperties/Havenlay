@@ -123,6 +123,7 @@ export default function HostsPage() {
   const [resendCountdown, setResendCountdown] = useState(0);
   const [resumeInput, setResumeInput] = useState("");
   const [resumeError, setResumeError] = useState("");
+  const [resumePassword, setResumePassword] = useState("");
 
   useEffect(() => {
     let timer;
@@ -134,7 +135,7 @@ export default function HostsPage() {
     setForm((f) => ({ ...f, [k]: e.target.type === "checkbox" ? e.target.checked : e.target.value }));
   const setVal = (k) => (v) => setForm((f) => ({ ...f, [k]: v }));
 
-  const identityOk = idStatus === "verified";
+  const identityOk = idStatus === "verified" || idStatus === "needs_review";
   const addressOk = addrStatus === "pending" || addrStatus === "verified";
   const waiting = [idStatus, addrStatus].some((s) => s === "pending" || s === "needs_review");
 
@@ -158,7 +159,7 @@ export default function HostsPage() {
     const phoneOk = form.phone.replace(/\D/g, "").length >= 10;
     return {
       account: form.fullName.trim().length > 2 && emailOk && phoneOk && form.emailVerified,
-      identity: identityOk && form.consent && form.idNumber?.length >= 11,
+      identity: identityOk,
       address: addressOk,
       property: propertyMissing.length === 0,
       review: true,
@@ -212,8 +213,8 @@ export default function HostsPage() {
 
   async function createOrResumeAccount() {
     setEmailError("");
-    if (!form.fullName || !form.email || !form.phone) {
-      setEmailError("Enter your name, phone and email to continue.");
+    if (!form.fullName || !form.email || !form.phone || form.password.length < 8) {
+      setEmailError("Enter your name, phone, email and a password of at least 8 characters.");
       return;
     }
     const res = await fetch("/api/hosts/register", {
@@ -236,14 +237,14 @@ export default function HostsPage() {
 
   async function resumeAccount() {
     setResumeError("");
-    if (!resumeInput.trim()) {
-      setResumeError("Enter your vendor ID or email.");
+    if (!resumeInput.trim() || !resumePassword) {
+      setResumeError("Enter your vendor ID or email, and your password.");
       return;
     }
     const res = await fetch("/api/hosts/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ identifier: resumeInput.trim() }),
+      body: JSON.stringify({ identifier: resumeInput.trim(), password: resumePassword }),
     });
     const data = await res.json();
     if (!data.success) {
@@ -311,12 +312,6 @@ export default function HostsPage() {
     } catch {
       setEmailError("Could not verify the code. Check your connection and try again.");
     }
-  }
-
-  function startIdentity() {
-    setIdError("");
-    setIdStatus("in_progress");
-    saveHost({ idType: form.idType, idNumber: form.idNumber, identityStatus: "in_progress" });
   }
 
   function startAddress() {
@@ -438,8 +433,9 @@ export default function HostsPage() {
             </div>
             <div className="border-t border-white/10 pt-6 flex flex-col gap-3">
               <b className="text-sm font-semibold">Already started? Resume with vendor ID or email</b>
-              <div className="flex gap-3">
+              <div className="flex flex-col gap-3 sm:flex-row">
                 <input className={INPUT} value={resumeInput} onChange={(e) => setResumeInput(e.target.value)} placeholder="SHF-XXXXXX or your email" />
+                <input className={INPUT} type="password" value={resumePassword} onChange={(e) => setResumePassword(e.target.value)} placeholder="Your password" />
                 <button type="button" onClick={resumeAccount} className={BTN_GHOST}>Resume</button>
               </div>
               {resumeError && <p className="m-0 text-xs font-semibold text-red-400">{resumeError}</p>}
@@ -545,28 +541,16 @@ export default function HostsPage() {
                       </div>
                       <Badge status={idStatus} />
                     </div>
-                    {idStatus === "not_started" || idStatus === "failed" ? (
-                      <button type="button" onClick={startIdentity} disabled={!form.consent || form.idNumber?.length < 11} className={`${BTN_GOLD} self-start`}>
-                        {idStatus === "failed" ? "Try again" : "Start verification"}
-                      </button>
-                    ) : idStatus === "in_progress" ? (
-                          <IdentityVerification
-                            hostId={hostId}
-                            fullName={form.fullName}
-                            email={form.email}
-                            onComplete={(data) => {
-                              if (data.success) {
-                                setIdError("");
-                                setIdStatus("verified");
-                                saveHost({ identityStatus: "verified", step: 2 });
-                              } else {
-                                setIdError(data.error || "Verification failed.");
-                                setIdStatus("failed");
-                                saveHost({ identityStatus: "failed" });
-                              }
-                            }}
-                          />
-                    ) : null}
+                    {!identityOk && (
+                      <IdentityVerification
+                        bvn={form.idNumber}
+                        disabled={!form.consent || form.idNumber?.length !== 11}
+                        onComplete={(data) => {
+                          setIdError(data.error);
+                          setIdStatus(data.status);
+                        }}
+                      />
+                    )}
                   </div>
                 </>
               )}

@@ -3,8 +3,6 @@ import { Resend } from "resend";
 import { getVerificationEmailTemplate } from "@/utils/emailTemplate";
 import { findHost, saveEmailCode } from "@/lib/hostStore";
 
-const resend = new Resend(process.env.RESEND_API_KEY);
-
 export async function POST(request) {
   try {
     const { email } = await request.json();
@@ -26,6 +24,7 @@ export async function POST(request) {
     const code = String(Math.floor(100000 + Math.random() * 900000));
     await saveEmailCode(cleanEmail, code);
 
+    const resend = new Resend(process.env.RESEND_API_KEY);
     const { error } = await resend.emails.send({
       from: "Shafay Properties <hello@shafayproperties.com>",
       to: [cleanEmail],
