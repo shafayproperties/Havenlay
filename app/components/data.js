@@ -1,0 +1,18 @@
+export const STAYS = [
+  {id:1,slug:"palm-house",name:"The Palm House",location:"Lekki Phase 1, Lagos",price:185000,bed:2,bath:2,guests:4,type:"Apartment",tag:"Guest favourite",image:"https://images.unsplash.com/photo-160021503-2f4f2c3f4c2c?auto=format&fit=crop&w=1200&q=85",desc:"A calm, beautifully finished apartment tucked into a secure estate. Great for a slow morning or a December city break.",features:["24/7 power","Swimming pool","Fast Wi-Fi","Secure estate","Airport pickup available","Private chef on request","Armed security available"]},
+  {id:2,slug:"skyline-suite",name:"The Skyline Suite",location:"Victoria Island, Lagos",price:240000,bed:3,bath:3,guests:6,type:"Penthouse",tag:"City views",image:"https://images.unsplash.com/photo-1600600667929-5e1a9a7a8e5?auto=format&fit=crop&w=1200&q=85",desc:"A modern suite with open city views, generous living space and a concierge-ready building.",features:["City view","24/7 power","Gym","Smart TV","Airport pickup available","Private chef on request","Armed security available"]},
+  {id:3,slug:"olive-oak",name:"Olive & Oak Residence",location:"Ikoyi, Lagos",price:320000,bed:3,bath:3,guests:6,type:"Apartment",tag:"Premium pick",image:"https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1200&q=85",desc:"Quiet luxury with warm interiors and room to host. Ideal for a family stay or special occasion.",features:["Private balcony","Pool","Security","Chef on request","Airport pickup available","Armed security available"]},
+  {id:4,slug:"sundays-place",name:"Sunday's Place",location:"Oniru, Lagos",price:145000,bed:1,bath:1,guests:2,type:"Studio",tag:"Easy getaway",image:"https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=1200&q=85",desc:"A sunlit studio close to the beach and restaurants, designed for a relaxed weekend.",features:["Beach nearby","Wi-Fi","24/7 power","Parking","Airport pickup available","Private chef on request"]},
+  {id:5,slug:"garden-apartment",name:"The Garden Apartment",location:"Chevron, Lekki",price:110000,bed:2,bath:2,guests:4,type:"Apartment",tag:"Great value",image:"https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?auto=format&fit=crop&w=1200&q=85",desc:"A lovely, well-kept apartment in a peaceful residential pocket with easy access to Lekki.",features:["Garden","Wi-Fi","Security","Parking","Airport pickup available","Private chef on request"]},
+  {id:6,slug:"maison-17",name:"Maison 17",location:"Ikeja GRA, Lagos",price:165000,bed:2,bath:2,guests:4,type:"Apartment",tag:"Business & leisure",image:"https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=1200&q=85",desc:"A tasteful apartment with excellent access to the mainland, airport and local dining.",features:["Airport access","24/7 power","Wi-Fi","Parking","Private chef on request","Armed security available"]},
+];
+
+export const ADDONS = [
+  {id:"airport",name:"Airport Pickup",desc:"Chauffeured pickup from Murtala Muhammed International Airport in a clean, air-conditioned vehicle. Flight tracking included.",price:45000,icon:"plane",unit:"per trip"},
+  {id:"chef",name:"Private Chef",desc:"A vetted professional chef prepares breakfast and dinner in your shortlet for the duration of your stay. Groceries billed separately.",price:80000,icon:"chef",unit:"per day"},
+  {id:"security",name:"Executive Armed Security",desc:"Licensed armed protection for executives and VIP guests. Coordinated discreetly with your host and local authorities.",price:150000,icon:"shield",unit:"per day"},
+];
+
+export const money = (n) => "₦" + n.toLocaleString("en-NG");
+
+export const getStayBySlug = (slug) => STAYS.find(s => s.slug === slug);
