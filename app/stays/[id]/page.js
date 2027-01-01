@@ -5,6 +5,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { STAYS, getStayBySlug, ADDONS, money } from "../../components/data";
 import BookingModal from "../../components/BookingModal";
+import { whatsappLink } from "@/lib/whatsapp";
 
 const plural = (n, one, many) => `${n} ${Number(n) === 1 ? one : many}`;
 
@@ -283,7 +284,7 @@ export default function StayPage({ params }) {
   const addonsTotal = addonLines.reduce((sum, l) => sum + l.cost, 0);
   const total = stayCost + addonsTotal;
 
-  const waLines = [`Hi Shafay, I'd like to book ${stay.name} (${stay.location}).`];
+  const waLines = [`Hello Havenlay,\n\nI'd like to book ${stay.name} (${stay.location}).`];
   if (nights > 0) {
     waLines.push(
       `Dates: ${fmtDate(checkIn)} to ${fmtDate(checkOut)} (${plural(nights, "night", "nights")}), ${plural(guests, "guest", "guests")}.`
@@ -291,7 +292,8 @@ export default function StayPage({ params }) {
   }
   if (addonLines.length) waLines.push(`Add-ons: ${addonLines.map((l) => l.a.name).join(", ")}.`);
   if (nights > 0) waLines.push(`Estimated total: ${money(total)}.`);
-  const waText = encodeURIComponent(waLines.join("\n"));
+  waLines.push("\nPlease confirm availability and tell me how to pay. Thank you.");
+  const waHref = whatsappLink(waLines.join("\n"));
 
   // Photos come from stay.gallery (array of image paths), the clip from stay.video.
   // With neither, the pop-up simply shows the cover image.
@@ -451,7 +453,7 @@ export default function StayPage({ params }) {
               <div className="flex flex-col gap-2">
                 <h3 className={`${SERIF} text-2xl`}>Concierge add-ons</h3>
                 <p className="m-0 text-sm text-white/65">
-                  Tap Add and it goes straight into your total. Arranged by Shafay for the
+                  Tap Add and it goes straight into your total. Arranged by Havenlay for the
                   duration of your stay. Your host will be notified.
                 </p>
               </div>
@@ -625,7 +627,7 @@ export default function StayPage({ params }) {
                   Book now →
                 </button>
                 <a
-                  href={`https://wa.me/2348000000000?text=${waText}`}
+                  href={waHref}
                   target="_blank"
                   rel="noreferrer"
                   className="inline-flex h-12 w-full items-center justify-center rounded-xl border border-white/30 text-sm font-semibold text-white transition hover:bg-white/10"
@@ -633,7 +635,7 @@ export default function StayPage({ params }) {
                   Send this to us on WhatsApp
                 </a>
                 <p className="m-0 text-center text-xs text-white/50">
-                  Estimate only. Shafay confirms availability with your host.
+                  Estimate only. Havenlay confirms availability with your host.
                 </p>
               </div>
 
@@ -729,7 +731,11 @@ export default function StayPage({ params }) {
 
       {galleryOpen && <GalleryModal media={media} name={stay.name} onClose={closeGallery} />}
 
-      {booking && <BookingModal stay={stay} onClose={() => setBooking(false)} />}
+      {booking && <BookingModal
+        stay={stay}
+        initial={{ checkIn, checkOut, addons: picked }}
+        onClose={() => setBooking(false)}
+      />}
     </main>
   );
 }

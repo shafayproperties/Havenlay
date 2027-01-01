@@ -30,6 +30,11 @@ export async function POST(request) {
     const { bvn } = await request.json();
     if (!/^\d{11}$/.test(bvn || "")) return fail("Enter your 11 digit BVN.");
 
+    // Each check costs money, so only confirmed, unverified hosts can start one
+    const host = await findHost({ id: hostId });
+    if (!host?.emailVerified) return fail("Confirm your email first.", 403);
+    if (host.identityStatus === "verified") return fail("You are already verified.", 409);
+
     const res = await fetch(`${BASE}/api/v1/kyc/verification/initiate`, {
       method: "POST",
       headers: headers(),

@@ -2,6 +2,8 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { money } from "../components/data";
+import { whatsapp } from "@/lib/whatsapp";
+import { typeOf } from "./type";
 
 const SORTS = [
   { id: "featured", label: "Featured" },
@@ -9,7 +11,8 @@ const SORTS = [
   { id: "high", label: "Price: high to low" },
 ];
 
-const WHATSAPP = "https://wa.me/2348000000000";
+const SELECT =
+  "rounded-xl border border-white/25 bg-[#0b1f3a] px-3.5 py-2.5 text-sm text-white outline-none focus-visible:border-[#C6A15B]";
 
 const plural = (n, one, many) => `${n} ${Number(n) === 1 ? one : many}`;
 
@@ -108,32 +111,35 @@ function StayTile({ stay }) {
   );
 }
 
-export default function StaysExplorer({ stays }) {
-  const [query, setQuery] = useState("");
-  const [tag, setTag] = useState("All");
+export default function StaysExplorer({ stays, initial = {} }) {
+  const [query, setQuery] = useState(initial.q || "");
+  const [type, setType] = useState(initial.type || "All");
+  const [budget, setBudget] = useState(initial.budget || "");
+  const [guests, setGuests] = useState("");
   const [sort, setSort] = useState("featured");
 
-  // Filter chips come straight from your data, so nothing is hard-coded
-  const tags = useMemo(
-    () => ["All", ...new Set(stays.map((s) => s.tag).filter(Boolean))],
-    [stays]
-  );
+  // Only property types that exist in your data get a chip
+  const types = useMemo(() => ["All", ...new Set(stays.map(typeOf))], [stays]);
 
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
     const list = stays.filter(
       (s) =>
-        (tag === "All" || s.tag === tag) &&
+        (type === "All" || typeOf(s) === type) &&
+        (!budget || Number(s.price) <= Number(budget)) &&
+        (!guests || Number(s.guests) >= Number(guests)) &&
         (!q || `${s.name} ${s.location}`.toLowerCase().includes(q))
     );
     if (sort === "low") return [...list].sort((a, b) => a.price - b.price);
     if (sort === "high") return [...list].sort((a, b) => b.price - a.price);
     return list;
-  }, [stays, query, tag, sort]);
+  }, [stays, query, type, budget, guests, sort]);
 
   const reset = () => {
     setQuery("");
-    setTag("All");
+    setType("All");
+    setBudget("");
+    setGuests("");
     setSort("featured");
   };
 
@@ -151,12 +157,12 @@ export default function StaysExplorer({ stays }) {
           Find your <em className="italic text-[#E3C27A]">stay.</em>
         </h1>
         <p className="m-0 max-w-xl text-base leading-relaxed text-white/80">
-          Every home is vetted, photographed in person and backed by the Shafay team.
+          Every home is vetted, photographed in person and backed by the Havenlay team.
         </p>
       </header>
 
       {/* Filter bar: glass, and it stays under the nav while you scroll */}
-      <div className="sticky top-24 z-20 flex flex-col gap-3 rounded-2xl border border-white/20 bg-[#0b1f3a]/55 p-3 shadow-[0_20px_50px_rgba(0,0,0,0.35)] backdrop-blur-xl lg:flex-row lg:items-center">
+      <div className="sticky top-24 z-20 flex flex-col gap-3 rounded-2xl border border-white/20 bg-[#0b1f3a]/55 p-3 shadow-[0_20px_50px_rgba(0,0,0,0.35)] backdrop-blur-xl lg:flex-row lg:flex-wrap lg:items-center">
         <label className="relative flex flex-1 items-center rounded-xl border border-white/20 bg-white/5 focus-within:border-[#C6A15B]">
           <span className="sr-only">Search by name or area</span>
           <Icon className="pointer-events-none absolute left-3.5 h-4 w-4 text-[#C6A15B]">
@@ -173,14 +179,14 @@ export default function StaysExplorer({ stays }) {
         </label>
 
         <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by type">
-          {tags.map((t) => (
+          {types.map((t) => (
             <button
               key={t}
               type="button"
-              aria-pressed={tag === t}
-              onClick={() => setTag(t)}
+              aria-pressed={type === t}
+              onClick={() => setType(t)}
               className={`rounded-full border px-4 py-2 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6A15B] ${
-                tag === t
+                type === t
                   ? "border-[#C6A15B] bg-[#C6A15B] text-[#0B1F3A]"
                   : "border-white/25 bg-transparent text-white/80 hover:bg-white/10"
               }`}
@@ -189,6 +195,35 @@ export default function StaysExplorer({ stays }) {
             </button>
           ))}
         </div>
+
+        <label className="flex items-center">
+          <span className="sr-only">Budget per night</span>
+          <select
+            value={budget}
+            onChange={(e) => setBudget(e.target.value)}
+            className={SELECT}
+          >
+            <option value="" className="bg-white text-slate-900">Any budget</option>
+            <option value="150000" className="bg-white text-slate-900">Up to ₦150k</option>
+            <option value="250000" className="bg-white text-slate-900">Up to ₦250k</option>
+          </select>
+        </label>
+
+        <label className="flex items-center">
+          <span className="sr-only">Number of guests</span>
+          <select
+            value={guests}
+            onChange={(e) => setGuests(e.target.value)}
+            className={SELECT}
+          >
+            <option value="" className="bg-white text-slate-900">Any guests</option>
+            {[1, 2, 4, 6, 8].map((n) => (
+              <option key={n} value={n} className="bg-white text-slate-900">
+                {n}+ guests
+              </option>
+            ))}
+          </select>
+        </label>
 
         <label className="relative flex items-center">
           <span className="sr-only">Sort stays</span>
@@ -249,7 +284,7 @@ export default function StaysExplorer({ stays }) {
           </p>
         </div>
         <a
-          href={WHATSAPP}
+          href={whatsapp.stayMatch({ type, area: query.trim(), budget, guests })}
           target="_blank"
           rel="noreferrer"
           className="inline-flex h-12 shrink-0 items-center justify-center rounded-xl bg-[#C6A15B] px-6 text-sm font-bold text-[#0B1F3A] transition hover:bg-[#d4b06a]"

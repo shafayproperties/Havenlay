@@ -1,7 +1,8 @@
-"use client";
+﻿"use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { whatsapp } from "@/lib/whatsapp";
 
 const LINKS = [
   { href: "/", label: "Home" },
@@ -12,7 +13,7 @@ const LINKS = [
   { href: "/contact", label: "Contact" },
 ];
 
-const WHATSAPP = "https://wa.me/2348000000000";
+const WHATSAPP = whatsapp.general;
 
 const isActive = (path, href) =>
   href === "/" ? path === "/" : path === href || path.startsWith(href + "/");
@@ -21,6 +22,15 @@ function WhatsAppIcon() {
   return (
     <svg viewBox="0 0 24 24" className="icon" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
       <path d="M17.5 6.5a7.5 7.5 0 0 0-12 9L4 20l4.5-1.5a7.5 7.5 0 0 0 9-12Z" />
+    </svg>
+  );
+}
+
+function LoginIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="icon" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 21a8 8 0 0 1 16 0" />
     </svg>
   );
 }
@@ -108,11 +118,10 @@ export default function Nav() {
       className={`snav${scrolled ? " is-scrolled" : ""}${open ? " is-open" : ""}`}
     >
       <div className="snav-bar">
-        <Link href="/" className="snav-brand" aria-label="Shafay Properties Ltd, home">
-          <span className="snav-mark">S</span>
+        <Link href="/" className="snav-brand" aria-label="Havenlay, home">
+          <span className="snav-mark">H</span>
           <span className="snav-name">
-            Shafay
-            <small>PROPERTIES LTD</small>
+            Havenlay
           </span>
         </Link>
 
@@ -152,6 +161,10 @@ export default function Nav() {
             <WhatsAppIcon />
             <span>WhatsApp</span>
           </a>
+          <Link href="https://vendor.shafayproperties.com" className="snav-wa" aria-label="Vendor login">
+            <LoginIcon />
+            <span>Login</span>
+          </Link>
           <Link href="/stays" className="snav-cta">
             Book a stay
           </Link>
@@ -200,6 +213,10 @@ export default function Nav() {
               <span>WhatsApp</span>
             </a>
           </div>
+          <Link href="https://vendor.shafayproperties.com" className="snav-wa snav-wa--full" tabIndex={open ? 0 : -1} onClick={() => setOpen(false)}>
+            <LoginIcon />
+            <span>Vendor login</span>
+          </Link>
           <p>Luxury shortlets, with the concierge touch.</p>
         </div>
       </div>

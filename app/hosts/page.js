@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import IdentityVerification from "../components/identityVerification";
@@ -16,8 +16,6 @@ const STEPS = [
   { id: "account", title: "Your details", sub: "Name, phone and email" },
   { id: "identity", title: "Verify your identity", sub: "BVN and live face check" },
   { id: "address", title: "Verify your address", sub: "Where you live" },
-  { id: "property", title: "Your property", sub: "Details, photos and video" },
-  { id: "review", title: "Review and submit", sub: "We check, then you go live" },
 ];
 
 const MIN_PHOTOS = 10;
@@ -172,7 +170,7 @@ export default function HostsPage() {
   function applyHostRecord(host) {
     setHostId(host.id);
     setVendorCode(host.vendorCode);
-    setStep(typeof host.step === "number" ? host.step : 0);
+    setStep(Math.min(Number(host.step) || 0, STEPS.length - 1));
     setForm((f) => ({
       ...f,
       fullName: host.fullName || "",
@@ -199,7 +197,10 @@ export default function HostsPage() {
     setAddrStatus(host.addressStatus || "not_started");
     setPhotos(Array.isArray(host.property?.photos) ? host.property.photos : []);
     setVideo(host.property?.video ? { name: host.property.video } : null);
-    setDone(Boolean(host.submitted));
+    // Fully onboarded vendors go straight to their listings
+    if (["verified", "needs_review"].includes(host.identityStatus) && ["pending", "verified"].includes(host.addressStatus)) {
+      window.location.assign("https://vendor.shafayproperties.com");
+    }
   }
 
   async function saveHost(updates) {
@@ -261,7 +262,7 @@ export default function HostsPage() {
       setEmailError("Enter your email address first.");
       return;
     }
-    setEmailMessage("Sending code…");
+    setEmailMessage("Sending codeâ€¦");
     try {
       const res = await fetch("/api/sendVerificationEmail", {
         method: "POST",
@@ -381,7 +382,7 @@ export default function HostsPage() {
             Host with <em className="italic text-[#E3C27A]">confidence.</em>
           </h1>
           <p className="m-0 max-w-xl text-base leading-relaxed text-white/80">
-            Register once, get verified, then list your property. Every Shafay host is identity checked, which is why guests trust the portfolio.
+            Register once, get verified, then list your property. Every Havenlay host is identity checked, which is why guests trust the portfolio.
           </p>
           {vendorCode && (
             <div className="inline-flex w-fit items-center gap-3 rounded-xl border border-[#C6A15B]/40 bg-[#C6A15B]/10 px-4 py-2 text-xs text-[#E3C27A]">
@@ -529,7 +530,8 @@ export default function HostsPage() {
                     <input className={INPUT} value={form.idNumber || ""} onChange={(e) => setForm((f) => ({ ...f, idType: "bvn", idNumber: e.target.value }))} placeholder="11 digit BVN" maxLength={11} disabled={idStatus === "verified"} />
                   </Field>
                   <Check checked={form.consent} onChange={setVal("consent")}>
-                    I agree that Shafay Properties Ltd and its verification partner may check my identity details and live face against official records.
+                    I agree that Havenlay (operated by Shafay Properties Ltd) and its verification partner may check my identity details and live face against official records, as explained in the{" "}
+                    <a href="/privacy" target="_blank" className="text-[#E3C27A] underline">Privacy Policy</a>.
                   </Check>
                   <div className="mt-2 flex flex-col gap-5 rounded-2xl border border-white/15 bg-white/5 p-6">
                     <div className="flex items-start justify-between gap-3">
@@ -607,7 +609,7 @@ export default function HostsPage() {
                     <Field label="Area">
                       <input className={INPUT} value={form.propArea} onChange={set("propArea")} placeholder="Lekki Phase 1" />
                     </Field>
-                    <Field label="Nightly rate (₦)">
+                    <Field label="Nightly rate (â‚¦)">
                       <input className={INPUT} value={form.rate} onChange={set("rate")} placeholder="185000" inputMode="numeric" />
                     </Field>
                     <div className="sm:col-span-2">
@@ -668,7 +670,7 @@ export default function HostsPage() {
                   <div className="flex flex-col gap-4 rounded-2xl border border-[#1F4FD1]/60 bg-[#1F4FD1]/15 p-6">
                     <b className="text-base font-semibold">Concierge services at your property</b>
                     <p className="m-0 text-sm text-white/75">
-                      By listing on Shafay you agree that our concierge team may arrange airport pickup, private chef and executive security with your coordination. This is part of the host terms.
+                      By listing on Havenlay you agree that our concierge team may arrange airport pickup, private chef and executive security with your coordination. This is part of the host terms.
                     </p>
                     <Check checked disabled>Airport pickup</Check>
                     <Check checked disabled>Private chef</Check>
@@ -705,7 +707,7 @@ export default function HostsPage() {
                       ["Address", STATUS[addrStatus].label],
                       ["Property", form.propName],
                       ["Area", form.propArea],
-                      ["Rate", form.rate ? `₦${Number(form.rate).toLocaleString("en-NG")} / night` : ""],
+                      ["Rate", form.rate ? `â‚¦${Number(form.rate).toLocaleString("en-NG")} / night` : ""],
                       ["Photos", `${photos.length} uploaded`],
                     ].map(([k, v]) => (
                       <div key={k} className="flex flex-col gap-1 bg-[#0B1F3A]/70 p-4">
@@ -729,8 +731,8 @@ export default function HostsPage() {
                 ) : (
                   <span />
                 )}
-                {current.id === "review" ? (
-                  <button type="button" onClick={submit} className={BTN_GOLD}>Submit application</button>
+                {current.id === "address" ? (
+                  addressOk && identityOk ? <Link href="https://vendor.shafayproperties.com" className={BTN_GOLD}>Go to my listings</Link> : <span />
                 ) : (
                   <button type="button" onClick={next} disabled={!canContinue} className={BTN_GOLD}>
                     Continue

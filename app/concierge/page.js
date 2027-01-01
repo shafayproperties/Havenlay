@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { ADDONS, money } from "../components/data";
+import { whatsapp } from "@/lib/whatsapp";
 
 export const metadata = {
-  title: "Concierge | Shafay Properties",
+  title: "Concierge | Havenlay",
   description:
     "Airport pickup, a private chef or executive security, arranged for you before you land.",
 };
@@ -13,9 +14,7 @@ const SERIF = "font-['Playfair_Display',serif]";
 const PANEL =
   "rounded-3xl border border-white/20 bg-[#0B1F3A]/45 backdrop-blur-xl";
 
-const WHATSAPP =
-  "https://wa.me/2348000000000?text=" +
-  encodeURIComponent("Hi Shafay, I'd like to ask about your concierge services.");
+const WHATSAPP = whatsapp.concierge;
 
 const STEPS = [
   {
@@ -28,7 +27,7 @@ const STEPS = [
   },
   {
     title: "We confirm with your host",
-    text: "Before you arrive, Shafay notifies your host and confirms consent for the service on their premises.",
+    text: "Before you arrive, Havenlay notifies your host and confirms consent for the service on their premises.",
   },
   {
     title: "Arrive. It is ready.",
@@ -99,7 +98,7 @@ export default function ConciergePage() {
             <div className="flex items-center gap-3">
               <span className="h-px w-10 bg-[#C6A15B]" />
               <span className="text-[11px] font-bold uppercase tracking-[0.25em] text-[#E4D2A8]">
-                Shafay Concierge
+                Havenlay Concierge
               </span>
             </div>
 
@@ -111,7 +110,7 @@ export default function ConciergePage() {
 
             <p className="m-0 max-w-xl text-lg leading-relaxed text-white/80">
               From the tarmac to your table. Add airport pickup, a private chef or
-              executive security to any Shafay stay.
+              executive security to any Havenlay stay.
             </p>
 
             <div className="flex flex-wrap items-center gap-3">
@@ -154,7 +153,7 @@ export default function ConciergePage() {
               ))}
             </ul>
             <p className="m-0 border-t border-white/10 pt-4 text-xs text-white/55">
-              Added to any Shafay stay.
+              Added to any Havenlay stay.
             </p>
           </aside>
         </section>
@@ -271,8 +270,8 @@ export default function ConciergePage() {
                 Protecting both guest and host
               </b>
               <p className="m-0 text-sm leading-relaxed text-white/75">
-                All concierge services are arranged and managed by Shafay Properties
-                Ltd. Before your arrival, we notify your host and confirm consent for
+                All concierge services are arranged and managed by Havenlay.
+                Before your arrival, we notify your host and confirm consent for
                 the service on their premises. This protects both guest and host, and
                 ensures a smooth, discreet experience from start to finish.
               </p>

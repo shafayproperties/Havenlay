@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { STAYS, ADDONS, money } from "./components/data";
 import StayCard from "./components/StayCard";
+import { typeOf } from "./stays/type";
 
 export default function Home() {
   return (
@@ -23,41 +24,41 @@ export default function Home() {
             </p>
           </div>
 
-          <div className="search-panel">
+          <form className="search-panel" action="/stays" method="get">
             <div className="search-field">
               <svg className="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
                 <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" />
               </svg>
               <div>
                 <small>WHERE TO</small>
-                <input placeholder="Area or neighbourhood" />
+                <input name="q" placeholder="Area or neighbourhood" />
               </div>
             </div>
             <div className="search-field">
               <div>
                 <small>PROPERTY TYPE</small>
-                <select>
-                  <option>All stays</option>
-                  <option>Apartment</option>
-                  <option>Studio</option>
-                  <option>Penthouse</option>
+                <select name="type">
+                  <option value="All">All stays</option>
+                  {[...new Set(STAYS.map(typeOf))].map((t) => (
+                    <option key={t} value={t}>{t}</option>
+                  ))}
                 </select>
               </div>
             </div>
             <div className="search-field">
               <div>
                 <small>BUDGET / NIGHT</small>
-                <select>
-                  <option>Any budget</option>
-                  <option>Up to ₦150k</option>
-                  <option>Up to ₦250k</option>
+                <select name="budget">
+                  <option value="">Any budget</option>
+                  <option value="150000">Up to ₦150k</option>
+                  <option value="250000">Up to ₦250k</option>
                 </select>
               </div>
             </div>
-            <Link href="/stays" className="btn btn-primary">
+            <button type="submit" className="btn btn-primary">
               Find a stay
-            </Link>
-          </div>
+            </button>
+          </form>
         </div>
       </section>
 
@@ -84,7 +85,7 @@ export default function Home() {
               </h2>
               <p>
                 Each home is vetted, photographed in person, and backed by the
-                Shafay team.
+                Havenlay team.
               </p>
             </div>
             <Link href="/stays" className="btn btn-outline">
@@ -104,12 +105,12 @@ export default function Home() {
         <div className="container">
           <div className="section-head">
             <div>
-              <div className="eyebrow">SHAFAY CONCIERGE</div>
+              <div className="eyebrow">HAVENLAY CONCIERGE</div>
               <h2>
                 Arrive. <em>Everything is ready.</em>
               </h2>
               <p>
-                Add-on services arranged by Shafay in partnership with your host
+                Add-on services arranged by Havenlay in partnership with your host
                 — available for the full duration of your stay.
               </p>
             </div>
@@ -145,7 +146,7 @@ export default function Home() {
               <path d="M12 8v4M12 16h.01" />
             </svg>
             <p>
-              All concierge services are arranged by Shafay Properties Ltd and
+              All concierge services are arranged by Havenlay and
               coordinated with your host. Hosts are notified in advance and
               consent is confirmed before each guest&apos;s arrival.
             </p>
@@ -165,7 +166,7 @@ export default function Home() {
                 the right <em>guest.</em>
               </h2>
               <p>
-                List with Shafay and tap into a concierge-ready guest base. We
+                List with Havenlay and tap into a concierge-ready guest base. We
                 handle vetting, payments, and add-on coordination — you simply
                 host.
               </p>
@@ -221,6 +222,8 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+
     </main>
   );
 }
