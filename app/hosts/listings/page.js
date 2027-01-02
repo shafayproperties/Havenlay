@@ -101,52 +101,57 @@ export default function ListingsPage() {
     load();
   }, []);
 
-  async function save(e) {
-    e.preventDefault();
-    setMessage("");
-    setError("");
 
-    const form = new FormData(e.currentTarget);
-    const selectedPhotos = form
-      .getAll("photos")
-      .filter((file) => file instanceof File && file.name);
+async function save(e) {
+  e.preventDefault();
+  setMessage("");
+  setError("");
 
-    if (selectedPhotos.length < 10) {
-      setError("Please select at least 10 property photos.");
+  const form = new FormData(e.currentTarget);
+
+  const selectedPhotos = form
+    .getAll("photos")
+    .filter((file) => file instanceof File && file.name);
+
+  if (selectedPhotos.length < 10) {
+    setError("Please select at least 10 property photos.");
+    return;
+  }
+
+  if (selectedPhotos.length > 40) {
+    setError("You can upload a maximum of 40 property photos.");
+    return;
+  }
+
+  setBusy(true);
+
+  try {
+    if (editing?.id) {
+      form.set("id", editing.id);
+    }
+
+    const res = await fetch("/api/hosts/listings", {
+      method: "POST",
+      body: form,
+    });
+
+    const result = await res.json();
+
+    if (!res.ok) {
+      setError(result.error || "Something went wrong. Please try again.");
       return;
     }
 
-    setBusy(true);
-
-    try {
-      const res = await fetch("/api/hosts/listings", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          ...Object.fromEntries(form),
-          id: editing?.id || undefined,
-          photos: selectedPhotos.map((file) => file.name),
-        }),
-      });
-
-      const result = await res.json();
-
-      if (!res.ok) {
-        setError(result.error || "Something went wrong. Please try again.");
-        return;
-      }
-
-      setEditing(null);
-      setMessage("Your property has been submitted successfully for review.");
-      await load();
-    } catch {
-      setError("Unable to submit your property. Please try again.");
-    } finally {
-      setBusy(false);
-    }
+    setEditing(null);
+    setMessage("Your property has been submitted successfully for review.");
+    await load();
+  } catch {
+    setError("Unable to submit your property. Please try again.");
+  } finally {
+    setBusy(false);
   }
+}
+
 
   const listings = data?.listings || [];
 
